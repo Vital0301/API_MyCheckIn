@@ -1,0 +1,4 @@
+api:
+  security:
+    token:
+      secret: minha-chave-secreta-super-forte
