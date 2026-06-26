@@ -1,5 +1,6 @@
 package com.MyCheckIn.api_mycheckin.service.usuario;
 
+import com.MyCheckIn.api_mycheckin.dto.usuario.DadosAtualizacaoUsuario;
 import com.MyCheckIn.api_mycheckin.dto.usuario.DadosCadastroGerente;
 import com.MyCheckIn.api_mycheckin.infra.exception.RecursoNaoEncontradoException;
 import com.MyCheckIn.api_mycheckin.infra.exception.RegraDeNegocioException;
@@ -37,8 +38,22 @@ public class UsuarioService {
         return usuarioRepository.save(gerente);
     }
 
+    public List<Usuario> listarUsuariosPorRole(Role role) {
+        return usuarioRepository.findAllByRole(role);
+    }
+
     public List<Usuario> listarGerentes() {
         return usuarioRepository.findAllByRole(Role.GERENTE);
+    }
+
+    public Usuario atualizarUsuario(Integer id, DadosAtualizacaoUsuario dados) {
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado."));
+
+        usuario.setNome(dados.nome());
+        usuario.setEmail(dados.email());
+
+        return usuarioRepository.save(usuario);
     }
 
     public void desativarUsuario(Integer id) {

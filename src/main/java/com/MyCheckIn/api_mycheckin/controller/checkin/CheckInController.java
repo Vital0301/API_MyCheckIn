@@ -2,6 +2,7 @@ package com.MyCheckIn.api_mycheckin.controller.checkin;
 
 import com.MyCheckIn.api_mycheckin.dto.checkin.DadosAgendamentoCheckIn;
 import com.MyCheckIn.api_mycheckin.dto.checkin.DadosDetalhamentoCheckIn;
+import com.MyCheckIn.api_mycheckin.dto.checkin.DadosDisponibilidadeCheckIn;
 import com.MyCheckIn.api_mycheckin.dto.checkin.DadosListagemCheckIn;
 import com.MyCheckIn.api_mycheckin.model.checkin.CheckIn;
 import com.MyCheckIn.api_mycheckin.model.usuario.Role;
@@ -12,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -35,7 +37,9 @@ public class CheckInController {
     }
 
     @GetMapping("/meus")
-    public List<DadosListagemCheckIn> listarMeus(@AuthenticationPrincipal Usuario usuarioLogado) {
+    public List<DadosListagemCheckIn> listarMeus(
+            @AuthenticationPrincipal Usuario usuarioLogado
+    ) {
         List<CheckIn> checkins;
 
         if (usuarioLogado.getRole() == Role.FUNCIONARIO) {
@@ -43,12 +47,23 @@ public class CheckInController {
         } else if (usuarioLogado.getRole() == Role.GERENTE) {
             checkins = checkInService.listarDoGerente(usuarioLogado);
         } else {
-            return List.of();
+            checkins = List.of();
         }
 
         return checkins.stream()
                 .map(DadosListagemCheckIn::new)
                 .toList();
+    }
+
+    @GetMapping("/disponibilidade")
+    public DadosDisponibilidadeCheckIn listarDisponibilidade(
+            @RequestParam Integer gerenteId,
+            @RequestParam LocalDate data,
+            @AuthenticationPrincipal Usuario usuarioLogado
+    ) {
+        return new DadosDisponibilidadeCheckIn(
+                checkInService.listarHorariosDisponiveis(gerenteId, data, usuarioLogado)
+        );
     }
 
     @PostMapping("/{id}/cancelar-funcionario")

@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -13,6 +14,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final SecurityFilter securityFilter;
@@ -23,53 +25,93 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http
-                .cors(cors -> {})
+
+        http
                 .csrf(csrf -> csrf.disable())
 
-                // 🔴 NECESSÁRIO PARA H2 CONSOLE
-                .headers(headers -> headers.frameOptions(frame -> frame.disable()))
+                .headers(headers ->
+                        headers.frameOptions(frame -> frame.disable())
+                )
 
-                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                )
 
                 .authorizeHttpRequests(auth -> auth
 
-                        // 🔓 H2 CONSOLE (IMPORTANTE)
+                        /*
+                         * H2
+                         */
+
                         .requestMatchers("/h2-console/**").permitAll()
 
-                        // públicas
-                        .requestMatchers("/auth/**").permitAll()
+                        /*
+                         * AUTENTICAÇÃO
+                         */
 
-                        // admin
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/registrar").permitAll()
 
-                        // usuários autenticados
-                        .requestMatchers(HttpMethod.GET, "/usuarios/gerentes/ativos")
+                        /*
+                         * FUNCIONÁRIO
+                         */
+
+                        .requestMatchers(HttpMethod.GET, "/checkins/meus")
                         .hasAnyRole("FUNCIONARIO", "GERENTE", "ADMIN")
 
-                        // check-ins
-                        .requestMatchers(HttpMethod.POST, "/checkins").hasRole("FUNCIONARIO")
-                        .requestMatchers(HttpMethod.GET, "/checkins/meus")
-                        .hasAnyRole("FUNCIONARIO", "GERENTE")
+                        .requestMatchers(HttpMethod.GET, "/checkins/disponibilidade")
+                        .hasRole("FUNCIONARIO")
+
+                        .requestMatchers(HttpMethod.POST, "/checkins")
+                        .hasRole("FUNCIONARIO")
 
                         .requestMatchers(HttpMethod.POST, "/checkins/*/cancelar-funcionario")
                         .hasRole("FUNCIONARIO")
 
-                        .requestMatchers(HttpMethod.POST, "/checkins/*/cancelar-gerente")
-                        .hasRole("GERENTE")
-
                         .requestMatchers(HttpMethod.POST, "/checkins/*/confirmar")
                         .hasRole("FUNCIONARIO")
 
+                        /*
+                         * GERENTE
+                         */
+
+                        .requestMatchers(HttpMethod.POST, "/checkins/*/cancelar-gerente")
+                        .hasRole("GERENTE")
+
+                        /*
+                         * USUÁRIOS
+                         */
+
+                        .requestMatchers(HttpMethod.GET, "/usuarios/gerentes/ativos")
+                        .hasRole("FUNCIONARIO")
+
+                        /*
+                         * ADMIN
+                         */
+
+                        .requestMatchers("/admin/**")
+                        .hasRole("ADMIN")
+
+                        /*
+                         * TODO O RESTANTE PRECISA ESTAR AUTENTICADO
+                         */
+
                         .anyRequest().authenticated()
+
                 )
 
-                .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)
-                .build();
+                .addFilterBefore(
+                        securityFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                );
+
+        return http.build();
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration configuration
+    ) throws Exception {
         return configuration.getAuthenticationManager();
     }
 
@@ -77,4 +119,5 @@ public class SecurityConfig {
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
+
 }

@@ -1,8 +1,10 @@
 package com.MyCheckIn.api_mycheckin.controller.admin;
 
+import com.MyCheckIn.api_mycheckin.dto.usuario.DadosAtualizacaoUsuario;
 import com.MyCheckIn.api_mycheckin.dto.usuario.DadosCadastroGerente;
 import com.MyCheckIn.api_mycheckin.dto.usuario.DadosDetalhamentoUsuario;
 import com.MyCheckIn.api_mycheckin.dto.usuario.DadosListagemUsuario;
+import com.MyCheckIn.api_mycheckin.model.usuario.Role;
 import com.MyCheckIn.api_mycheckin.model.usuario.Usuario;
 import com.MyCheckIn.api_mycheckin.service.usuario.UsuarioService;
 import jakarta.validation.Valid;
@@ -28,12 +30,21 @@ public class AdminController {
         return new DadosDetalhamentoUsuario(gerente);
     }
 
-    @GetMapping("/gerentes")
-    public List<DadosListagemUsuario> listarGerentes() {
-        return usuarioService.listarGerentes()
+    @GetMapping("/usuarios")
+    public List<DadosListagemUsuario> listarUsuariosPorRole(@RequestParam Role role) {
+        return usuarioService.listarUsuariosPorRole(role)
                 .stream()
                 .map(DadosListagemUsuario::new)
                 .toList();
+    }
+
+    @PatchMapping("/usuarios/{id}")
+    public DadosDetalhamentoUsuario atualizarUsuario(
+            @PathVariable Integer id,
+            @RequestBody @Valid DadosAtualizacaoUsuario dados
+    ) {
+        Usuario usuario = usuarioService.atualizarUsuario(id, dados);
+        return new DadosDetalhamentoUsuario(usuario);
     }
 
     @PatchMapping("/usuarios/{id}/desativar")

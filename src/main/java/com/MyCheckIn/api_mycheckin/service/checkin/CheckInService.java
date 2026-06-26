@@ -205,4 +205,35 @@ public class CheckInService {
     ) {
         return novoInicio.isBefore(fimExistente) && novoFim.isAfter(inicioExistente);
     }
+
+    public List<String> listarHorariosDisponiveis(Integer gerenteId, java.time.LocalDate data, Usuario funcionarioLogado) {
+    Usuario gerente = usuarioRepository.findById(gerenteId)
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Gerente não encontrado."));
+
+    if (gerente.getRole() != Role.GERENTE) {
+        throw new RegraDeNegocioException("O usuário informado não é um gerente.");
+    }
+
+    List<String> horarios = List.of(
+            "08:00", "08:30", "09:00", "09:30",
+            "10:00", "10:30", "11:00", "11:30",
+            "12:00", "12:30", "13:00", "13:30",
+            "14:00", "14:30", "15:00", "15:30",
+            "16:00", "16:30", "17:00", "17:30",
+            "18:00"
+    );
+
+    return horarios.stream()
+            .filter(hora -> {
+                java.time.LocalDateTime inicio = java.time.LocalDateTime.parse(data + "T" + hora + ":00");
+
+                try {
+                    validarConflitoHorario(funcionarioLogado, gerente, inicio);
+                    return true;
+                } catch (RuntimeException e) {
+                    return false;
+                }
+            })
+            .toList();
+}
 }
